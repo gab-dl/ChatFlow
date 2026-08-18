@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { MessageSquare, Loader2, CheckCircle } from 'lucide-react';
-import axios from 'axios';
+import api from '../lib/api.js';
 
 export default function SetupPage() {
   const [form, setForm] = useState({ org_name: '', org_slug: '', agent_name: '', email: '', password: '' });
@@ -17,7 +17,7 @@ export default function SetupPage() {
     setError('');
     setLoading(true);
     try {
-      await axios.post('/api/auth/setup', form);
+      await api.post('/api/auth/setup', form);
       setDone(true);
       setTimeout(() => navigate('/login'), 3000);
     } catch (err) {

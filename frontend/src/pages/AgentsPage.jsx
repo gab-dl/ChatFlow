@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import axios from 'axios';
+import api from '../lib/api.js';
 import { Plus, Users, Inbox, CheckCircle, Clock, Loader2, X, Circle } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 
@@ -14,7 +14,7 @@ function AgentModal({ onSave, onClose }) {
     setSaving(true);
     setError('');
     try {
-      const res = await axios.post('/api/agents', form);
+      const res = await api.post('/api/agents', form);
       onSave(res.data);
       onClose();
     } catch (err) {
@@ -75,8 +75,8 @@ export default function AgentsPage() {
 
   const fetchData = async () => {
     const [agentsRes, statsRes] = await Promise.all([
-      axios.get('/api/agents'),
-      axios.get('/api/agents/stats')
+      api.get('/api/agents'),
+      api.get('/api/agents/stats')
     ]);
     setAgents(agentsRes.data);
     setStats(statsRes.data);

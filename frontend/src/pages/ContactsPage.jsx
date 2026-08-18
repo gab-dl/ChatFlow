@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import axios from 'axios';
+import api from '../lib/api.js';
 import { Search, Plus, User, Phone, Mail, X, Loader2, Trash2 } from 'lucide-react';
 
 const CHANNELS = ['whatsapp', 'instagram', 'facebook', 'web'];
@@ -15,10 +15,10 @@ function ContactModal({ contact, onSave, onClose }) {
     setSaving(true);
     try {
       if (contact?.id) {
-        const res = await axios.put(`/api/contacts/${contact.id}`, form);
+        const res = await api.put(`/api/contacts/${contact.id}`, form);
         onSave(res.data, true);
       } else {
-        const res = await axios.post('/api/contacts', form);
+        const res = await api.post('/api/contacts', form);
         onSave(res.data, false);
       }
       onClose();
@@ -81,7 +81,7 @@ export default function ContactsPage() {
   const [modal, setModal] = useState(null);
 
   const fetch = async () => {
-    const res = await axios.get('/api/contacts', { params: { search } });
+    const res = await api.get('/api/contacts', { params: { search } });
     setContacts(res.data);
     setLoading(false);
   };
@@ -98,7 +98,7 @@ export default function ContactsPage() {
 
   const handleDelete = async (id) => {
     if (!confirm('¿Eliminar este contacto?')) return;
-    await axios.delete(`/api/contacts/${id}`);
+    await api.delete(`/api/contacts/${id}`);
     setContacts(prev => prev.filter(c => c.id !== id));
   };
 

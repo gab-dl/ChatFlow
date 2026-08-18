@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import axios from 'axios';
+import api from '../lib/api.js';
 import { formatDistanceToNow } from 'date-fns';
 import { es } from 'date-fns/locale';
 import {
@@ -81,7 +81,7 @@ export default function InboxPage() {
   const fetchConversations = async () => {
     try {
       const params = activeTab !== 'all' ? { status: activeTab } : {};
-      const res = await axios.get('/api/conversations', { params });
+      const res = await api.get('/api/conversations', { params });
       setConversations(res.data);
     } catch (err) {
       console.error(err);
@@ -100,7 +100,7 @@ export default function InboxPage() {
     setActiveConv(conv);
     setLoadingMsgs(true);
     try {
-      const res = await axios.get(`/api/conversations/${conv.id}`);
+      const res = await api.get(`/api/conversations/${conv.id}`);
       setActiveConv(res.data.conversation);
       setMessages(res.data.messages);
       setConversations(prev => prev.map(c => c.id === conv.id ? { ...c, unread_count: 0 } : c));
@@ -116,7 +116,7 @@ export default function InboxPage() {
     if (!messageText.trim() || !activeConv) return;
     setSending(true);
     try {
-      const res = await axios.post(`/api/conversations/${activeConv.id}/messages`, { content: messageText });
+      const res = await api.post(`/api/conversations/${activeConv.id}/messages`, { content: messageText });
       setMessages(prev => [...prev, res.data]);
       setMessageText('');
       fetchConversations();
@@ -130,7 +130,7 @@ export default function InboxPage() {
   const resolveConversation = async () => {
     if (!activeConv) return;
     const newStatus = activeConv.status === 'resolved' ? 'open' : 'resolved';
-    await axios.patch(`/api/conversations/${activeConv.id}/status`, { status: newStatus });
+    await api.patch(`/api/conversations/${activeConv.id}/status`, { status: newStatus });
     setActiveConv(prev => ({ ...prev, status: newStatus }));
     fetchConversations();
   };
