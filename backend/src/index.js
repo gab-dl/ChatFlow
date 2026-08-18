@@ -9,6 +9,7 @@ import authRoutes from './routes/auth.js';
 import conversationRoutes from './routes/conversations.js';
 import contactRoutes from './routes/contacts.js';
 import agentRoutes from './routes/agents.js';
+import whatsappWebhookRoutes from './routes/whatsappWebhook.js';
 import { setupSocketHandlers } from './services/socketService.js';
 
 dotenv.config();
@@ -24,7 +25,7 @@ const io = new Server(httpServer, {
 
 // Middleware
 app.use(cors({ origin: process.env.FRONTEND_URL || 'http://localhost:5173' }));
-app.use(express.json());
+app.use(express.json({ verify: (req, res, buffer) => { req.rawBody = buffer; } }));
 app.use(morgan('dev'));
 
 // Make io accessible to routes
@@ -35,6 +36,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/conversations', conversationRoutes);
 app.use('/api/contacts', contactRoutes);
 app.use('/api/agents', agentRoutes);
+app.use('/api/webhooks/whatsapp', whatsappWebhookRoutes);
 
 // Health check
 app.get('/api/health', (req, res) => {

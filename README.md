@@ -72,6 +72,14 @@ Abrí `http://localhost:5173/setup` para crear tu organización y cuenta de admi
 
 **Costo total: $0/mes** hasta escalar.
 
+## WhatsApp Cloud API
+
+1. Ejecut\u00e1 `backend/src/db/migrations/001_whatsapp.sql` una vez en el SQL Editor de Supabase.
+2. En Render, agreg\u00e1 las variables `WHATSAPP_GRAPH_API_VERSION`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_APP_SECRET`, `WHATSAPP_WEBHOOK_VERIFY_TOKEN` y `WHATSAPP_ORG_SLUG`.
+3. En Meta Developers, registr\u00e1 el callback URL `https://TU-BACKEND.onrender.com/api/webhooks/whatsapp` y el mismo valor de `WHATSAPP_WEBHOOK_VERIFY_TOKEN`. Suscrib\u00ed el campo `messages`.
+
+Los mensajes entrantes crean/actualizan el contacto y la conversaci\u00f3n. Las respuestas desde la bandeja se env\u00edan mediante la API de WhatsApp.
+
 ---
 
 ## Estructura del proyecto

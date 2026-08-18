@@ -1,6 +1,7 @@
 import express from 'express';
 import pool from '../db/pool.js';
 import { authenticate } from '../middleware/auth.js';
+import { isWhatsAppConfigured, sendWhatsAppTextMessage } from '../services/whatsappService.js';
 
 const router = express.Router();
 
@@ -78,16 +79,36 @@ router.post('/:id/messages', authenticate, async (req, res) => {
   const { id: agent_id, org_id } = req.user;
 
   try {
+    const conversation = await pool.query(
+      `SELECT c.id, c.channel, ct.phone AS contact_phone
+       FROM conversations c
+       JOIN contacts ct ON ct.id = c.contact_id
+       WHERE c.id = $1 AND c.org_id = $2`,
+      [id, org_id]
+    );
+    if (!conversation.rows[0]) return res.status(404).json({ error: 'Conversaci\u00f3n no encontrada' });
+    if (!content?.trim()) return res.status(400).json({ error: 'El mensaje no puede estar vac\u00edo' });
+
+    if (conversation.rows[0].channel === 'whatsapp') {
+      if (!conversation.rows[0].contact_phone) {
+        return res.status(400).json({ error: 'El contacto no tiene un n\u00famero de WhatsApp' });
+      }
+      if (!isWhatsAppConfigured()) {
+        return res.status(503).json({ error: 'WhatsApp todav\u00eda no est\u00e1 configurado en el servidor' });
+      }
+      await sendWhatsAppTextMessage(conversation.rows[0].contact_phone, content.trim());
+    }
+
     const msg = await pool.query(
       `INSERT INTO messages (conversation_id, sender_type, sender_id, content, type)
        VALUES ($1, 'agent', $2, $3, $4) RETURNING *`,
-      [id, agent_id, content, type]
+      [id, agent_id, content.trim(), type]
     );
 
     await pool.query(
       `UPDATE conversations SET last_message = $1, last_message_at = NOW(), status = 'open', agent_id = $2
        WHERE id = $3`,
-      [content, agent_id, id]
+      [content.trim(), agent_id, id]
     );
 
     // Emit via socket

@@ -5,7 +5,7 @@ import { es } from 'date-fns/locale';
 import {
   Search, Send, CheckCheck, Clock, MessageCircle, User,
   Phone, MoreVertical, ChevronDown, Filter, Plus, Loader2,
-  Circle, Instagram, Facebook, Globe
+  Circle, Instagram, Facebook, Globe, X
 } from 'lucide-react';
 
 const STATUS_TABS = [
@@ -66,6 +66,55 @@ function ConversationItem({ conv, active, onClick }) {
   );
 }
 
+function NewConversationModal({ onClose, onCreated }) {
+  const [form, setForm] = useState({ name: '', phone: '' });
+  const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  const submit = async event => {
+    event.preventDefault();
+    setSaving(true);
+    setError('');
+    try {
+      const contact = await api.post('/api/contacts', { name: form.name, phone: form.phone, channel: 'whatsapp' });
+      const conversation = await api.post('/api/conversations', { contact_id: contact.data.id, channel: 'whatsapp' });
+      await onCreated(conversation.data);
+      onClose();
+    } catch (err) {
+      setError(err.response?.data?.error || 'No se pudo crear la conversaci\u00f3n');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 px-4">
+      <div className="card w-full max-w-md p-6">
+        <div className="mb-5 flex items-center justify-between">
+          <div>
+            <h3 className="font-semibold text-gray-900">Nueva conversaci\u00f3n</h3>
+            <p className="mt-1 text-sm text-gray-500">Cre\u00e1 un contacto de WhatsApp para iniciar el seguimiento.</p>
+          </div>
+          <button onClick={onClose} className="text-gray-400 hover:text-gray-600" aria-label="Cerrar"><X size={18} /></button>
+        </div>
+        <form onSubmit={submit} className="space-y-4">
+          {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">{error}</p>}
+          <div>
+            <label className="mb-1 block text-sm font-medium text-gray-700">Nombre</label>
+            <input className="input" value={form.name} onChange={event => setForm({ ...form, name: event.target.value })} required />
+          </div>
+          <div>
+            <label className="mb-1 block text-sm font-medium text-gray-700">WhatsApp (c\u00f3digo de pa\u00eds, sin +)</label>
+            <input className="input" inputMode="numeric" placeholder="59899123456" value={form.phone}
+              onChange={event => setForm({ ...form, phone: event.target.value.replace(/\D/g, '') })} required />
+          </div>
+          <button className="btn-primary w-full" disabled={saving}>{saving ? 'Creando...' : 'Crear conversaci\u00f3n'}</button>
+        </form>
+      </div>
+    </div>
+  );
+}
+
 export default function InboxPage() {
   const [conversations, setConversations] = useState([]);
   const [activeConv, setActiveConv] = useState(null);
@@ -76,6 +125,7 @@ export default function InboxPage() {
   const [loadingConvs, setLoadingConvs] = useState(true);
   const [loadingMsgs, setLoadingMsgs] = useState(false);
   const [sending, setSending] = useState(false);
+  const [newConversationOpen, setNewConversationOpen] = useState(false);
   const messagesEndRef = useRef(null);
 
   const fetchConversations = async () => {
@@ -135,6 +185,11 @@ export default function InboxPage() {
     fetchConversations();
   };
 
+  const handleConversationCreated = async conversation => {
+    await fetchConversations();
+    await openConversation(conversation);
+  };
+
   const filtered = conversations.filter(c =>
     !search || c.contact_name?.toLowerCase().includes(search.toLowerCase()) ||
     c.last_message?.toLowerCase().includes(search.toLowerCase())
@@ -144,13 +199,14 @@ export default function InboxPage() {
 
   return (
     <div className="flex h-full">
+      {newConversationOpen && <NewConversationModal onClose={() => setNewConversationOpen(false)} onCreated={handleConversationCreated} />}
       {/* Conversations list */}
       <div className="w-80 bg-white border-r border-gray-100 flex flex-col">
         {/* Header */}
         <div className="p-4 border-b border-gray-100">
           <div className="flex items-center justify-between mb-3">
             <h2 className="font-semibold text-gray-900">Conversaciones</h2>
-            <button className="btn-primary text-xs px-3 py-1.5 flex items-center gap-1">
+            <button onClick={() => setNewConversationOpen(true)} className="btn-primary text-xs px-3 py-1.5 flex items-center gap-1">
               <Plus size={13} /> Nueva
             </button>
           </div>
