@@ -81,7 +81,7 @@ function NewConversationModal({ onClose, onCreated }) {
       await onCreated(conversation.data);
       onClose();
     } catch (err) {
-      setError(err.response?.data?.error || 'No se pudo crear la conversaci\u00f3n');
+      setError(err.response?.data?.error || 'No se pudo crear la conversación');
     } finally {
       setSaving(false);
     }
@@ -92,8 +92,8 @@ function NewConversationModal({ onClose, onCreated }) {
       <div className="card w-full max-w-md p-6">
         <div className="mb-5 flex items-center justify-between">
           <div>
-            <h3 className="font-semibold text-gray-900">Nueva conversaci\u00f3n</h3>
-            <p className="mt-1 text-sm text-gray-500">Cre\u00e1 un contacto de WhatsApp para iniciar el seguimiento.</p>
+            <h3 className="font-semibold text-gray-900">Nueva conversación</h3>
+            <p className="mt-1 text-sm text-gray-500">Creá un contacto de WhatsApp para iniciar el seguimiento.</p>
           </div>
           <button onClick={onClose} className="text-gray-400 hover:text-gray-600" aria-label="Cerrar"><X size={18} /></button>
         </div>
@@ -104,11 +104,11 @@ function NewConversationModal({ onClose, onCreated }) {
             <input className="input" value={form.name} onChange={event => setForm({ ...form, name: event.target.value })} required />
           </div>
           <div>
-            <label className="mb-1 block text-sm font-medium text-gray-700">WhatsApp (c\u00f3digo de pa\u00eds, sin +)</label>
+            <label className="mb-1 block text-sm font-medium text-gray-700">WhatsApp (código de país, sin +)</label>
             <input className="input" inputMode="numeric" placeholder="59899123456" value={form.phone}
               onChange={event => setForm({ ...form, phone: event.target.value.replace(/\D/g, '') })} required />
           </div>
-          <button className="btn-primary w-full" disabled={saving}>{saving ? 'Creando...' : 'Crear conversaci\u00f3n'}</button>
+          <button className="btn-primary w-full" disabled={saving}>{saving ? 'Creando...' : 'Crear conversación'}</button>
         </form>
       </div>
     </div>
@@ -125,6 +125,7 @@ export default function InboxPage() {
   const [loadingConvs, setLoadingConvs] = useState(true);
   const [loadingMsgs, setLoadingMsgs] = useState(false);
   const [sending, setSending] = useState(false);
+  const [sendError, setSendError] = useState('');
   const [newConversationOpen, setNewConversationOpen] = useState(false);
   const messagesEndRef = useRef(null);
 
@@ -140,7 +141,11 @@ export default function InboxPage() {
     }
   };
 
-  useEffect(() => { fetchConversations(); }, [activeTab]);
+  useEffect(() => {
+    fetchConversations();
+    const poller = setInterval(fetchConversations, 10000);
+    return () => clearInterval(poller);
+  }, [activeTab]);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -165,6 +170,7 @@ export default function InboxPage() {
     e.preventDefault();
     if (!messageText.trim() || !activeConv) return;
     setSending(true);
+    setSendError('');
     try {
       const res = await api.post(`/api/conversations/${activeConv.id}/messages`, { content: messageText });
       setMessages(prev => [...prev, res.data]);
@@ -172,6 +178,7 @@ export default function InboxPage() {
       fetchConversations();
     } catch (err) {
       console.error(err);
+      setSendError(err.response?.data?.error || 'No se pudo enviar el mensaje. Revisá la configuración de WhatsApp.');
     } finally {
       setSending(false);
     }
@@ -319,6 +326,7 @@ export default function InboxPage() {
 
           {/* Message input */}
           <div className="p-4 border-t border-gray-100 bg-white">
+            {sendError && <p className="mb-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">{sendError}</p>}
             <form onSubmit={sendMessage} className="flex gap-3">
               <input
                 value={messageText}
